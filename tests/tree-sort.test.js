@@ -306,6 +306,25 @@ describe('sortChats', () => {
     });
   });
 
+  describe('messageCount', () => {
+    it('sorts chats by descending message count', () => {
+      const chats = makeChats([
+        { id: '1', title: 'A', timestamp: 1000, messageCount: 2 },
+        { id: '2', title: 'B', timestamp: 2000, messageCount: 9 },
+        { id: '3', title: 'C', timestamp: 3000, messageCount: 5 },
+      ]);
+      expect(sortChats(chats, 'messageCount').map(c => c.id)).toEqual(['2', '3', '1']);
+    });
+
+    it('treats a missing messageCount as zero', () => {
+      const chats = makeChats([
+        { id: '1', title: 'A', timestamp: 1000 },
+        { id: '2', title: 'B', timestamp: 2000, messageCount: 1 },
+      ]);
+      expect(sortChats(chats, 'messageCount').map(c => c.id)).toEqual(['2', '1']);
+    });
+  });
+
   describe('immutability', () => {
     it('does not mutate the original array', () => {
       const chats = [

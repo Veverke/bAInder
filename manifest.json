@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "bAInder - AI Chat Organizer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Organize AI browser chats into a hierarchical notebook with topics, table of contents, and search functionality",
   "permissions": [
     "storage",
@@ -12,24 +12,6 @@
     "contextMenus",
     "alarms",
     "scripting"
-  ],
-  "host_permissions": [
-    "https://chat.openai.com/*",
-    "https://chatgpt.com/*",
-    "https://files.oaiusercontent.com/*",
-    "https://oaidalleapiprodscus.blob.core.windows.net/*",
-    "https://oaidalleaeuropeprodscus.blob.core.windows.net/*",
-    "https://claude.ai/*",
-    "https://gemini.google.com/*",
-    "https://lh3.google.com/*",
-    "https://lh3.googleusercontent.com/*",
-    "https://copilot.microsoft.com/*",
-    "https://m365.cloud.microsoft/*",
-    "https://th.bing.com/*",
-    "https://www.bing.com/*",
-    "https://www.perplexity.ai/*",
-    "https://perplexity.ai/*",
-    "https://chat.deepseek.com/*"
   ],
   "action": {
     "default_title": "bAInder - Organize AI Chats",
@@ -55,33 +37,11 @@
   },
   "content_scripts": [
     {
-      "matches": [
-        "https://chat.openai.com/*",
-        "https://chatgpt.com/*",
-        "https://claude.ai/*",
-        "https://gemini.google.com/*",
-        "https://copilot.microsoft.com/*",
-        "https://m365.cloud.microsoft/*",
-        "https://www.perplexity.ai/*",
-        "https://perplexity.ai/*",
-        "https://chat.deepseek.com/*"
-      ],
       "js": ["src/content/audio-interceptor.js"],
       "run_at": "document_start",
       "world": "MAIN"
     },
     {
-      "matches": [
-        "https://chat.openai.com/*",
-        "https://chatgpt.com/*",
-        "https://claude.ai/*",
-        "https://gemini.google.com/*",
-        "https://copilot.microsoft.com/*",
-        "https://m365.cloud.microsoft/*",
-        "https://www.perplexity.ai/*",
-        "https://perplexity.ai/*",
-        "https://chat.deepseek.com/*"
-      ],
       "js": ["src/content/content.js"],
       "run_at": "document_idle"
     }

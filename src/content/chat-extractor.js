@@ -21,9 +21,10 @@ import { extractSourceLinks }                        from './extractors/source-l
 import { extractChatGPT }                            from './extractors/chatgpt.js';
 import { extractClaude }                             from './extractors/claude.js';
 import { extractGemini }                             from './extractors/gemini.js';
-import { extractCopilot }                            from './extractors/copilot.js';
+import { extractCopilot, scrollAndCollectCopilotMessages } from './extractors/copilot.js';
 import { extractPerplexity }                         from './extractors/perplexity.js';
 import { extractDeepSeek }                           from './extractors/deepseek.js';
+import { detectPlatformId }                          from '../lib/config/platforms.js';
 
 // Re-export all implementation-level public APIs so callers stay unchanged.
 export {
@@ -37,6 +38,7 @@ export {
   extractClaude,
   extractGemini,
   extractCopilot,
+  scrollAndCollectCopilotMessages,
   extractPerplexity,
   extractDeepSeek,
 };
@@ -45,20 +47,14 @@ export {
 
 /**
  * Detect the AI platform from a hostname.
+ *
+ * Delegates to the single source of truth (src/lib/config/platforms.js).
+ * Kept as a named export so existing callers and tests keep working unchanged.
+ *
  * @param {string} hostname
  * @returns {'chatgpt'|'claude'|'gemini'|'copilot'|'perplexity'|'deepseek'|null}
  */
-export function detectPlatform(hostname) {
-  if (!hostname || typeof hostname !== 'string') return null;
-  const h = hostname.toLowerCase();
-  if (h.includes('chat.openai.com') || h.includes('chatgpt.com')) return 'chatgpt';
-  if (h.includes('claude.ai'))         return 'claude';
-  if (h.includes('gemini.google.com')) return 'gemini';
-  if (h.includes('copilot.microsoft.com') || h.includes('m365.cloud.microsoft')) return 'copilot';
-  if (h.includes('perplexity.ai'))     return 'perplexity';
-  if (h.includes('chat.deepseek.com')) return 'deepseek';
-  return null;
-}
+export const detectPlatform = detectPlatformId;
 
 // ─── Orchestration ────────────────────────────────────────────────────────────
 

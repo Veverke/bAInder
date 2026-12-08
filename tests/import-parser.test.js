@@ -641,6 +641,47 @@ describe('parseMessagesFromExportMarkdown()', () => {
     expect(msgs[0].content).toContain('```js');
     expect(msgs[0].content).toContain('const x = 1;');
   });
+
+  // ── Strategy 2: 🙋 / 🤖 emoji prefixes ──────────────────────────────────
+
+  it('parses 🙋 / 🤖 emoji-prefixed turns', () => {
+    const md = [
+      '---', 'title: "T"', 'source: s', '---',
+      '',
+      '🙋 Hello there',
+      'second line',
+      '---',
+      '🤖 Hi! How can I help?',
+      '---',
+    ].join('\n');
+
+    const msgs = parseMessagesFromExportMarkdown(md);
+
+    expect(msgs).toHaveLength(2);
+    expect(msgs[0]).toEqual({ role: 'user', content: 'Hello there\nsecond line' });
+    expect(msgs[1]).toEqual({ role: 'assistant', content: 'Hi! How can I help?' });
+  });
+
+  it('parses an emoji marker that sits alone on its line', () => {
+    const msgs = parseMessagesFromExportMarkdown('🙋\nOnly question\n---\n🤖 Answer');
+
+    expect(msgs).toEqual([
+      { role: 'user', content: 'Only question' },
+      { role: 'assistant', content: 'Answer' },
+    ]);
+  });
+
+  it('drops emoji segments that contain no text', () => {
+    const msgs = parseMessagesFromExportMarkdown('🙋 \n---\n🤖 Only answer\n---');
+
+    expect(msgs).toHaveLength(1);
+    expect(msgs[0]).toEqual({ role: 'assistant', content: 'Only answer' });
+  });
+
+  it('ignores a leading emoji-looking marker inside frontmatter', () => {
+    const md = '---\ntitle: "🤖 Chat"\nsource: s\n---\n\nPlain body without turns';
+    expect(parseMessagesFromExportMarkdown(md)).toEqual([]);
+  });
 });
 
 // ─── buildImportPlan ──────────────────────────────────────────────────────────

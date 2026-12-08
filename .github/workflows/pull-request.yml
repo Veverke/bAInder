@@ -10,7 +10,18 @@ on:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    # Pin the runner image — do NOT use `ubuntu-latest` here.
+    #
+    # `ubuntu-latest` now resolves to Ubuntu 26.04, but @playwright/test 1.58.x
+    # only ships browser builds and apt dependency lists for Ubuntu <= 24.04.
+    # On a 26.04 host Playwright resolves the platform to `ubuntu26.04-x64`,
+    # finds no download URL for it and aborts with:
+    #   "Cannot install dependencies for ubuntu26.04-x64 with Playwright 1.58.2!"
+    #   "ERROR: Playwright does not support chromium on ubuntu26.04-x64"
+    #
+    # Once @playwright/test is upgraded to >= 1.65 (which added ubuntu26.04
+    # support) this can go back to `ubuntu-latest`.
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout
@@ -19,7 +30,17 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: lts/*
+          # Pin the Node major — do NOT use `lts/*` here.
+          #
+          # @playwright/test 1.58.2 bundles a yauzl-based unzip that deadlocks on
+          # Node 26: `npx playwright install` prints "extracting archive" and
+          # then hangs forever (no error, no retry, job burns until timeout).
+          # Verified on the same archive: bundled unzip extracts fine on
+          # Node 24.23 and stalls on Node 26.13. `lts/*` now resolves to 26.
+          #
+          # Drop this pin once @playwright/test is >= 1.65 (bundle fixed +
+          # ubuntu26.04 support).
+          node-version: '24'
           cache: npm
 
       - name: Install dependencies
@@ -31,33 +52,69 @@ jobs:
       - name: Run unit tests
         run: npm run test:coverage
 
+      # The Chromium build never changes between runs of the same
+      # @playwright/test version, so cache the downloaded browsers. A cache hit
+      # skips the whole download + unzip phase below.
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+
+      # Kept separate from the download step: apt work and the browser download
+      # have very different durations, so a hang is attributable at a glance.
+      - name: Install Playwright system dependencies
+        run: npx playwright install-deps chromium
+
+      # DEBUG=pw:install prints the phases Playwright otherwise swallows
+      # ("SUCCESS downloading ...", "extracting archive", "fixing permissions
+      # at ...", "<browser> downloaded to ..."). Without it the command goes
+      # silent as soon as the progress bar reaches 100%, because the bar only
+      # tracks the HTTP stream — unzipping the ~150 MB archive reports nothing.
+      #
+      # --no-shell skips the chromium-headless-shell build: every E2E test
+      # launches a headed persistent context (headless: false), so the shell
+      # build is never used and installing it needlessly doubles install time.
       - name: Install Playwright browsers
-        run: npx playwright install chromium --with-deps
+        env:
+          DEBUG: pw:install
+          PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT: '120000'
+        run: npx playwright install chromium --no-shell
 
       - name: Run E2E tests
         run: xvfb-run --auto-servernum -- npm run e2e
 
+      # Reports are written by playwright.config.js: the HTML report goes to
+      # e2e-report/ and the JUnit XML to ./e2e-results.xml.
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          path: playwright-report/
+          path: |
+            e2e-report/
+            e2e-results.xml
           retention-days: 14
 
       - name: Upload coverage to Codecov
+        if: ${{ !cancelled() }}
         uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ./coverage/lcov.info
           fail_ci_if_error: true
 
+      # Uploads the Vitest JUnit report (test-results/junit.xml) and the
+      # Playwright JUnit report (e2e-results.xml).
       - name: Upload test results to Codecov
         if: ${{ !cancelled() }}
         uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           report_type: test_results
-          files: ./test-results/**/*.xml
+          files: |
+            ./test-results/junit.xml
+            ./e2e-results.xml
     
     

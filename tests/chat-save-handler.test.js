@@ -52,6 +52,14 @@ describe('detectSource()', () => {
     expect(detectSource('https://m365.cloud.microsoft/chat/entity/abc123')).toBe('copilot');
   });
 
+  it('detects copilot from copilot.cloud.microsoft URL', () => {
+    expect(detectSource('https://copilot.cloud.microsoft/')).toBe('copilot');
+  });
+
+  it('detects copilot from copilot.cloud.microsoft with chat path', () => {
+    expect(detectSource('https://copilot.cloud.microsoft/chat?conversationId=abc123')).toBe('copilot');
+  });
+
   it('returns unknown for unrecognised URL', () => {
     expect(detectSource('https://example.com/chat')).toBe('unknown');
   });

@@ -1,5 +1,28 @@
 import { vi } from 'vitest';
 
+// ─── Web Storage shim ────────────────────────────────────────────────────────
+// Node.js >= 22 defines an experimental `localStorage`/`sessionStorage` getter on
+// globalThis (backed by the `--localstorage-file` flag). When the flag is absent the
+// getter returns `undefined` and prints an ExperimentalWarning.
+//
+// Vitest's happy-dom environment only copies `window` keys onto globalThis when the key
+// is either part of its hard-coded key list or not already present on globalThis
+// (`getWindowKeys()` in vitest/dist/chunks). `localStorage` is not in that list, so the
+// happy-dom implementation is skipped and every `localStorage.*` access in tests throws
+// `TypeError: Cannot read properties of undefined`.
+//
+// Install happy-dom's Storage on globalThis so tests get a real Web Storage
+// implementation regardless of the Node.js version that runs the suite.
+for (const storageKey of ['localStorage', 'sessionStorage']) {
+  if (globalThis[storageKey] === undefined && typeof globalThis.Storage === 'function') {
+    Object.defineProperty(globalThis, storageKey, {
+      value: new globalThis.Storage(),
+      configurable: true,
+      writable: true
+    });
+  }
+}
+
 // Mock Chrome Extension APIs
 global.chrome = {
   // Storage API

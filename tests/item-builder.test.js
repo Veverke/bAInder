@@ -15,7 +15,7 @@ vi.mock('../src/lib/renderer/sparkline.js', () => ({
   }),
 }));
 
-import { buildChatItem }  from '../src/lib/renderer/chat-item-builder.js';
+import { buildChatItem, buildChatInfoOverlay } from '../src/lib/renderer/chat-item-builder.js';
 import { buildTopicNode } from '../src/lib/renderer/topic-node-builder.js';
 import { buildSparklineEl } from '../src/lib/renderer/sparkline.js';
 
@@ -468,6 +468,49 @@ describe('buildChatItem', () => {
     expect(overlay).toBeNull();
     li.remove();
     outside.remove();
+  });
+});
+
+describe('buildChatInfoOverlay', () => {
+  /** Render the fragment into a container so textContent can be asserted. */
+  function render(chat) {
+    const host = document.createElement('div');
+    host.appendChild(buildChatInfoOverlay(chat));
+    return host;
+  }
+
+  it('derives the prompt/response split from the messages array', () => {
+    const host = render({
+      content: 'x'.repeat(2048),
+      messageCount: 3,
+      messages: [
+        { role: 'user', content: 'Q1' },
+        { role: 'assistant', content: 'A1' },
+        { role: 'user', content: 'Q2' },
+      ],
+    });
+
+    expect(host.textContent).toContain('2.0 KB · 3 messages');
+    expect(host.textContent).toContain('2 prompts · 1 response');
+  });
+
+  it('falls back to the prompt entity when messages are absent', () => {
+    const host = render({
+      messageCount: 2,
+      prompt: [{ text: 'Q1' }, { text: 'Q2' }],
+    });
+
+    expect(host.textContent).toContain('2 prompts · 0 responses');
+  });
+
+  it('counts zero prompts when neither messages nor prompt exist', () => {
+    const host = render({ messageCount: 1 });
+
+    expect(host.textContent).toContain('0 prompts · 1 response');
+  });
+
+  it('returns null when the chat has no metadata', () => {
+    expect(buildChatInfoOverlay({})).toBeNull();
   });
 });
 

@@ -189,6 +189,24 @@ describe('renderVirtualRow — topic', () => {
     const ctx = makeCtx({ tree: null, chats: [] });
     expect(() => renderVirtualRow(makeTopicItem(), ctx)).not.toThrow();
   });
+
+  it('renders the timespan badge from getDateRangeString()', () => {
+    const item = makeTopicItem({
+      data: { name: 'Dated', getDateRangeString: () => 'Jan 1 – Feb 2, 2026' },
+    });
+    const row = renderVirtualRow(item, makeCtx());
+    const badge = row.querySelector('.tree-virtual-row__timespan');
+    expect(badge).not.toBeNull();
+    expect(badge.textContent).toBe('Jan 1 – Feb 2, 2026');
+  });
+
+  it('omits the timespan badge when getDateRangeString() returns empty', () => {
+    const item = makeTopicItem({
+      data: { name: 'Undated', getDateRangeString: () => '' },
+    });
+    const row = renderVirtualRow(item, makeCtx());
+    expect(row.querySelector('.tree-virtual-row__timespan')).toBeNull();
+  });
 });
 
 // ─── renderVirtualRow — chat rows ─────────────────────────────────────────────
@@ -248,6 +266,112 @@ describe('renderVirtualRow — chat', () => {
     }).not.toThrow();
     row.remove();
   });
+
+  it('renders the date badge for chats with a timestamp', () => {
+    const row = renderVirtualRow(
+      makeChatItem({ data: { title: 'Dated chat', timestamp: Date.UTC(2026, 2, 15) } }),
+      makeCtx()
+    );
+    const badge = row.querySelector('.tree-virtual-row__date');
+    expect(badge).not.toBeNull();
+    expect(badge.textContent).toMatch(/Mar.*15.*2026/);
+  });
+
+  it('omits the date badge when the chat has no timestamp', () => {
+    const row = renderVirtualRow(makeChatItem(), makeCtx());
+    expect(row.querySelector('.tree-virtual-row__date')).toBeNull();
+  });
+
+  it('uses a dynamic source chip with a generated hue for unknown sources', () => {
+    const row = renderVirtualRow(
+      makeChatItem({ data: { title: 'Custom', source: 'acme-ai' } }),
+      makeCtx()
+    );
+    const chip = row.querySelector('.tree-virtual-row__source-chip');
+    expect(chip.classList.contains('tree-virtual-row__source-chip--dynamic')).toBe(true);
+    expect(chip.textContent).toBe('acme-ai');
+    expect(chip.style.getPropertyValue('--source-hue')).not.toBe('');
+    expect(row.style.getPropertyValue('--source-hue')).not.toBe('');
+  });
+
+  it('uses the platform label for known sources', () => {
+    const row = renderVirtualRow(
+      makeChatItem({ data: { title: 'Known', source: 'chatgpt' } }),
+      makeCtx()
+    );
+    const chip = row.querySelector('.tree-virtual-row__source-chip');
+    expect(chip.classList.contains('tree-virtual-row__source-chip--dynamic')).toBe(false);
+    expect(chip.classList.contains('tree-virtual-row__source-chip--chatgpt')).toBe(true);
+  });
+
+  it('sets a title tooltip on hover only when the name overflows', () => {
+    const row = renderVirtualRow(
+      makeChatItem({ data: { title: 'Long conversation title', topicId: 'topic-1' } }),
+      makeCtx()
+    );
+    const name = row.querySelector('.tree-virtual-row__name');
+    Object.defineProperty(name, 'scrollWidth', { value: 300, configurable: true });
+    Object.defineProperty(name, 'clientWidth', { value: 100, configurable: true });
+
+    name.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(name.getAttribute('title')).toBe('Long conversation title');
+
+    Object.defineProperty(name, 'scrollWidth', { value: 80, configurable: true });
+    name.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(name.getAttribute('title')).toBe('');
+  });
+
+  it('shows and hides the rich hover overlay', () => {
+    const chat = {
+      title: 'Rich chat',
+      topicId: 'topic-1',
+      content: 'x'.repeat(4096),
+      messageCount: 4,
+      messages: [
+        { role: 'user', content: 'Q1' },
+        { role: 'assistant', content: 'A1' },
+        { role: 'user', content: 'Q2' },
+        { role: 'assistant', content: 'A2' },
+      ],
+      tags: ['work'],
+    };
+    const row = renderVirtualRow(makeChatItem({ data: chat }), makeCtx());
+    document.body.appendChild(row);
+
+    row.dispatchEvent(new MouseEvent('mouseenter'));
+    const overlay = document.querySelector('.tree-chat-hover-overlay');
+    expect(overlay).not.toBeNull();
+    expect(overlay.textContent).toContain('2 prompts · 2 responses');
+    expect(overlay.style.left).toMatch(/^\d+px$/);
+    expect(overlay.style.top).toMatch(/^\d+px$/);
+
+    // A mouseover outside the row dismisses the overlay
+    const outside = document.createElement('div');
+    document.body.appendChild(outside);
+    outside.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    expect(document.querySelector('.tree-chat-hover-overlay')).toBeNull();
+
+    // mouseleave also dismisses an open overlay
+    row.dispatchEvent(new MouseEvent('mouseenter'));
+    expect(document.querySelector('.tree-chat-hover-overlay')).not.toBeNull();
+    row.dispatchEvent(new MouseEvent('mouseleave'));
+    expect(document.querySelector('.tree-chat-hover-overlay')).toBeNull();
+
+    row.remove();
+    outside.remove();
+  });
+
+  it('calls onChatContextMenu from the ⋮ more-actions button', () => {
+    const onChatContextMenu = vi.fn();
+    const ctx = makeCtx({ onChatContextMenu });
+    const row = renderVirtualRow(makeChatItem(), ctx);
+    document.body.appendChild(row);
+
+    row.querySelector('.tree-virtual-row__more-btn').click();
+
+    expect(onChatContextMenu).toHaveBeenCalledWith(expect.any(MouseEvent), 'chat-1');
+    row.remove();
+  });
 });
 
 // ─── startVirtualScroll ───────────────────────────────────────────────────────
@@ -284,7 +408,7 @@ describe('startVirtualScroll', () => {
     startVirtualScroll(container, flatNodes, null, makeCtx());
     const sizer = container.querySelector('.tree-virtual-sizer');
     expect(sizer).not.toBeNull();
-    expect(sizer.style.height).toBe(`${10 * 36}px`);
+    expect(sizer.style.height).toBe(`${10 * 40}px`);
   });
 
   it('creates a viewport div', () => {
@@ -328,7 +452,7 @@ describe('startVirtualScroll', () => {
     const initialCount = viewport.children.length;
 
     // "Scroll" down
-    Object.defineProperty(container, 'scrollTop', { value: 360, configurable: true });
+    Object.defineProperty(container, 'scrollTop', { value: 400, configurable: true });
     handler();
 
     // Slice should shift — content might change
