@@ -2056,7 +2056,7 @@ const logger = {
     let result;
     switch (platform) {
       case 'chatgpt': result = await extractChatGPT(doc); break;
-      case 'claude':  result = extractClaude(doc);  break;
+      case 'claude':  result = await extractClaudeViaApi(); break;
       case 'gemini':   result = await extractGemini(doc);   break;
       case 'copilot':     result = await extractCopilot(doc);     break;
       case 'perplexity':  result = await extractPerplexity(doc);  break;
@@ -2217,12 +2217,12 @@ const logger = {
       prepared.tags = tags;
       try {
         const response = await sendMessage({ type: 'SAVE_CHAT', data: prepared });
-        const saveBtnEl = document.getElementById(BUTTON_ID);
+        const saveBtnEl = document.getElementById('__bainder_save_btn__');
         if (saveBtnEl) {
           if (response?.success) {
             saveBtnEl.textContent = '✅ Saved!';
             setTimeout(() => {
-              if (document.getElementById(BUTTON_ID)) {
+              if (document.getElementById('__bainder_save_btn__')) {
                 saveBtnEl.textContent = '💾 Save to bAInder';
               }
             }, 2000);

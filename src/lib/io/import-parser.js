@@ -243,7 +243,10 @@ export function parseMessagesFromExportMarkdown(content) {
     while ((m = EMOJI_RE.exec(body)) !== null) {
       markers.push({
         index: m.index,
-        emoji: m[0][0],  // first char of match (full emoji with /u flag)
+        // Take the first code point, not `m[0][0]`: both emoji are astral
+        // characters (surrogate pairs), so indexing the string yields half of
+        // the pair and every turn would be misread as an assistant turn.
+        emoji: Array.from(m[0])[0],
       });
     }
 

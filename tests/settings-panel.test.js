@@ -88,6 +88,10 @@ function buildPanelDOM() {
       <span id="autoExportFolderName"></span>
       <button id="autoExportFolderBrowseBtn"></button>
       <button id="autoExportFolderClearBtn" hidden></button>
+      <input type="number" id="extractConcurrencyInput" />
+      <input type="number" id="extractRangeStartInput" />
+      <input type="number" id="extractRangeEndInput" />
+      <input type="number" id="extractTimeoutInput" />
     </div>
   `;
 }
@@ -493,3 +497,121 @@ describe('openSettingsPanel() — auto-export controls', () => {
     await Promise.resolve();
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Bulk-export (extract) settings
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('openSettingsPanel() — bulk-export settings', () => {
+  /** Route storage reads by key so each consumer gets the right payload. */
+  async function stubExtractSettings(saved) {
+    const { default: browser } = await import('../src/lib/vendor/browser.js');
+    browser.storage.local.get.mockImplementation(keys => {
+      if (Array.isArray(keys) && keys.includes('extractSettings')) {
+        return Promise.resolve({ extractSettings: saved });
+      }
+      return Promise.resolve({});
+    });
+    return browser;
+  }
+
+  it('loads saved concurrency, range and timeout into the inputs', async () => {
+    await stubExtractSettings({ concurrency: 8, rangeStart: 3, rangeEnd: 42, timeoutMin: 15 });
+
+    openSettingsPanel();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(document.getElementById('extractConcurrencyInput').value).toBe('8');
+    expect(document.getElementById('extractRangeStartInput').value).toBe('3');
+    expect(document.getElementById('extractRangeEndInput').value).toBe('42');
+    expect(document.getElementById('extractTimeoutInput').value).toBe('15');
+  });
+
+  it('falls back to defaults when nothing is stored', async () => {
+    await stubExtractSettings(undefined);
+
+    openSettingsPanel();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(document.getElementById('extractConcurrencyInput').value).toBe('5');
+    expect(document.getElementById('extractRangeStartInput').value).toBe('1');
+    expect(document.getElementById('extractRangeEndInput').value).toBe('999999');
+    expect(document.getElementById('extractTimeoutInput').value).toBe('90');
+  });
+
+  it('persists clamped values when a setting changes', async () => {
+    const browser = await stubExtractSettings({});
+    openSettingsPanel();
+
+    const concurrency = document.getElementById('extractConcurrencyInput');
+    const rangeStart  = document.getElementById('extractRangeStartInput');
+    const rangeEnd    = document.getElementById('extractRangeEndInput');
+    const timeout     = document.getElementById('extractTimeoutInput');
+
+    concurrency.value = '99';     // clamped to 20
+    rangeStart.value  = '0';      // clamped to 1
+    rangeEnd.value    = '50';
+    timeout.value     = 'abc';    // non-numeric → default 90
+
+    concurrency.dispatchEvent(new Event('change'));
+
+    expect(browser.storage.local.set).toHaveBeenCalledWith({
+      extractSettings: { concurrency: 20, rangeStart: 1, rangeEnd: 50, timeoutMin: 90 },
+    });
+    // Inputs echo the clamped values back to the user
+    expect(concurrency.value).toBe('20');
+    expect(rangeStart.value).toBe('1');
+    expect(rangeEnd.value).toBe('50');
+    expect(timeout.value).toBe('90');
+  });
+
+  it('keeps rangeEnd at least as large as rangeStart', async () => {
+    const browser = await stubExtractSettings({});
+    openSettingsPanel();
+
+    document.getElementById('extractRangeStartInput').value = '10';
+    document.getElementById('extractRangeEndInput').value = '4';
+
+    document.getElementById('extractRangeEndInput').dispatchEvent(new Event('change'));
+
+    expect(browser.storage.local.set).toHaveBeenCalledWith({
+      extractSettings: { concurrency: 5, rangeStart: 10, rangeEnd: 10, timeoutMin: 90 },
+    });
+  });
+
+  it('does not re-wire the inputs on a second open', async () => {
+    const browser = await stubExtractSettings({});
+    openSettingsPanel();
+    openSettingsPanel();
+
+    document.getElementById('extractConcurrencyInput').value = '7';
+    document.getElementById('extractConcurrencyInput').dispatchEvent(new Event('change'));
+
+    const extractSetCalls = browser.storage.local.set.mock.calls.filter(
+      ([arg]) => 'extractSettings' in arg
+    );
+    expect(extractSetCalls).toHaveLength(1);
+  });
+
+  it('ignores storage read failures', async () => {
+    const { default: browser } = await import('../src/lib/vendor/browser.js');
+    browser.storage.local.get.mockImplementation(keys => {
+      if (Array.isArray(keys) && keys.includes('extractSettings')) {
+        return Promise.reject(new Error('storage gone'));
+      }
+      return Promise.resolve({});
+    });
+
+    expect(() => openSettingsPanel()).not.toThrow();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
+  it('skips wiring when the inputs are absent from the panel', () => {
+    document.getElementById('extractConcurrencyInput').remove();
+    expect(() => openSettingsPanel()).not.toThrow();
+  });
+});
+

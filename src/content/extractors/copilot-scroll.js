@@ -19,26 +19,6 @@
 const _sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /**
- * Walk up from `child` to find the first ancestor with overflow-y: auto|scroll
- * that has actual scrollable content.
- * @param {Element} child
- * @param {number} [threshold=20]
- * @returns {Element|null}
- */
-function _findScrollableAncestor(child, threshold = 20) {
-  if (!child || typeof getComputedStyle === 'undefined') return null;
-  let node = child.parentElement;
-  while (node && node !== document.documentElement) {
-    const oy = getComputedStyle(node).overflowY;
-    if ((oy === 'auto' || oy === 'scroll') && node.scrollHeight > node.clientHeight + threshold) {
-      return node;
-    }
-    node = node.parentElement;
-  }
-  return null;
-}
-
-/**
  * Create and append a progress overlay to the document.
  * Returns an object with methods to update and remove it.
  * @param {Document} doc

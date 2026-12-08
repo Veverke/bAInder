@@ -200,7 +200,8 @@ export async function handleFetchAllChats() {
           const tbody = document.getElementById('extractTabBody');
           if (!tbody) return;
           // Clear placeholder row if present
-          if (tbody.children.length === 1 && tbody.children[0].colSpan) {
+          // (`children[0]` is the <tr>, so the colSpan lives on its first cell)
+          if (tbody.children.length === 1 && tbody.children[0].firstElementChild?.colSpan) {
             tbody.innerHTML = '';
           }
           // Ensure we have a row for every known state
