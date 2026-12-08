@@ -16,6 +16,10 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir:       './e2e/tests',
+  // Keep E2E artifacts out of ./test-results — that directory holds the Vitest
+  // JUnit report (test-results/junit.xml), and Playwright wipes its outputDir
+  // at the start of every run.
+  outputDir:     './e2e-output',
   fullyParallel: false,          // must be serial — one extension context at a time
   forbidOnly:    !!process.env.CI,
   retries:       process.env.CI ? 1 : 0,

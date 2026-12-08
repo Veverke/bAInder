@@ -18,6 +18,7 @@ full-cov.txt
 test-results/
 test-results.xml
 e2e-results.xml
+e2e-output/
 vitest-results.txt
 run-result.txt
 coverage-output.txt

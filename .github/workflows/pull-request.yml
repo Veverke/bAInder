@@ -10,7 +10,18 @@ on:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    # Pin the runner image — do NOT use `ubuntu-latest` here.
+    #
+    # `ubuntu-latest` now resolves to Ubuntu 26.04, but @playwright/test 1.58.x
+    # only ships browser builds and apt dependency lists for Ubuntu <= 24.04.
+    # On a 26.04 host Playwright resolves the platform to `ubuntu26.04-x64`,
+    # finds no download URL for it and aborts with:
+    #   "Cannot install dependencies for ubuntu26.04-x64 with Playwright 1.58.2!"
+    #   "ERROR: Playwright does not support chromium on ubuntu26.04-x64"
+    #
+    # Once @playwright/test is upgraded to >= 1.65 (which added ubuntu26.04
+    # support) this can go back to `ubuntu-latest`.
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout
@@ -37,27 +48,36 @@ jobs:
       - name: Run E2E tests
         run: xvfb-run --auto-servernum -- npm run e2e
 
+      # Reports are written by playwright.config.js: the HTML report goes to
+      # e2e-report/ and the JUnit XML to ./e2e-results.xml.
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          path: playwright-report/
+          path: |
+            e2e-report/
+            e2e-results.xml
           retention-days: 14
 
       - name: Upload coverage to Codecov
+        if: ${{ !cancelled() }}
         uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ./coverage/lcov.info
           fail_ci_if_error: true
 
+      # Uploads the Vitest JUnit report (test-results/junit.xml) and the
+      # Playwright JUnit report (e2e-results.xml).
       - name: Upload test results to Codecov
         if: ${{ !cancelled() }}
         uses: codecov/codecov-action@v5
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           report_type: test_results
-          files: ./test-results/**/*.xml
+          files: |
+            ./test-results/junit.xml
+            ./e2e-results.xml
     
     
