@@ -46,9 +46,10 @@ bAInder requests host permissions only for supported chat providers and related 
 - `claude.ai`: Save button injection, extraction, and conversation access from page context.
 - `gemini.google.com`: Save button injection and extraction.
 - `lh3.google.com`, `lh3.googleusercontent.com`: Fetch Gemini image assets when direct page access is restricted.
-- `copilot.microsoft.com`, `m365.cloud.microsoft`: Save button injection, extraction, and compare-mode interactions.
+- `copilot.microsoft.com`, `copilot.cloud.microsoft`, `m365.cloud.microsoft`: Save button injection, extraction, and compare-mode interactions.
 - `th.bing.com`, `www.bing.com`: Fetch Microsoft Copilot image assets.
 - `www.perplexity.ai`, `perplexity.ai`: Save button injection, extraction, and compare-mode interactions.
+- `chat.deepseek.com`: Save button injection and extraction.
 
 ## Data sharing
 

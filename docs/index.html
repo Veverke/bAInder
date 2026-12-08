@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>bAInder — AI Chat Organizer</title>
+  <meta name="description" content="bAInder saves, organizes and searches your ChatGPT, Claude, Gemini, Copilot, Perplexity and DeepSeek chats in a browser side panel — entirely on your device." />
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --card: #ffffff;
+      --ink: #16223a;
+      --muted: #4d5f85;
+      --accent: #1f6fd6;
+      --border: #dbe4f2;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: radial-gradient(circle at 15% 10%, #e8f0ff, transparent 40%),
+                  radial-gradient(circle at 90% 0%, #d8ebff, transparent 38%),
+                  var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+
+    .wrap {
+      width: min(920px, 92vw);
+      margin: 36px auto 52px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 26px 26px 30px;
+      box-shadow: 0 14px 36px rgba(17, 40, 79, 0.08);
+    }
+
+    h1 {
+      margin-top: 4px;
+      margin-bottom: 6px;
+      font-size: clamp(1.7rem, 2.5vw, 2.2rem);
+      letter-spacing: 0.01em;
+    }
+
+    h2 {
+      margin-top: 24px;
+      margin-bottom: 8px;
+      font-size: 1.15rem;
+      color: var(--accent);
+    }
+
+    p,
+    li {
+      color: var(--muted);
+    }
+
+    .meta {
+      font-size: 0.95rem;
+      color: #6a7ba0;
+      margin-bottom: 14px;
+    }
+
+    .notice {
+      background: #edf4ff;
+      border: 1px solid #d6e6ff;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin: 12px 0 6px;
+      color: #284270;
+    }
+
+    .links {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0 0;
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    }
+
+    .links li {
+      margin: 0;
+    }
+
+    .links a {
+      display: block;
+      height: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8fbff;
+      color: var(--ink);
+      text-decoration: none;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .links a:hover,
+    .links a:focus {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .links strong {
+      display: block;
+      font-size: 1rem;
+    }
+
+    .links span {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    footer {
+      margin-top: 26px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 0.85rem;
+      color: #6a7ba0;
+    }
+
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      color: #0f2e6d;
+      background: #eef4ff;
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid #d9e6ff;
+    }
+
+    @media (max-width: 700px) {
+      .wrap {
+        padding: 20px 16px 22px;
+        margin-top: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>bAInder — AI Chat Organizer</h1>
+    <div class="meta">Save, organise, search and compare your AI conversations — entirely on your device.</div>
+
+    <div class="notice">
+      No accounts, no cloud sync, no telemetry. Everything bAInder saves lives in
+      <code>chrome.storage.local</code> inside your own browser.
+    </div>
+
+    <p>
+      bAInder is a browser extension that snapshots your chats from ChatGPT, Claude, Gemini,
+      Microsoft Copilot, Perplexity and DeepSeek into a hierarchical notebook with topics, tags,
+      star ratings, full-text search, a distraction-free reader and a side-by-side compare view.
+    </p>
+
+    <h2>Links</h2>
+    <ul class="links">
+      <li>
+        <a href="https://chromewebstore.google.com/detail/hemhohkamnggdidjhcehbdaccjnhalpn">
+          <strong>Install from the Chrome Web Store</strong>
+          <span>The published extension listing</span>
+        </a>
+      </li>
+      <li>
+        <a href="https://github.com/Veverke/bAInder">
+          <strong>Source code on GitHub</strong>
+          <span>Releases, issues and documentation</span>
+        </a>
+      </li>
+      <li>
+        <a href="privacy/">
+          <strong>Privacy Policy</strong>
+          <span>The policy URL registered with the Chrome Web Store</span>
+        </a>
+      </li>
+      <li>
+        <a href="tutorial.html">
+          <strong>Tutorial</strong>
+          <span>A guided tour of the side panel</span>
+        </a>
+      </li>
+      <li>
+        <a href="roadmap.html">
+          <strong>Roadmap</strong>
+          <span>Where bAInder is heading</span>
+        </a>
+      </li>
+      <li>
+        <a href="architecture.html">
+          <strong>Architecture</strong>
+          <span>How the extension is put together</span>
+        </a>
+      </li>
+    </ul>
+
+    <footer>
+      This site is served from the <code>docs/</code> folder of the
+      <a href="https://github.com/Veverke/bAInder">bAInder repository</a> via GitHub Pages.
+      Publish/release steps live in <code>RELEASE.md</code> in that repository.
+    </footer>
+  </main>
+</body>
+</html>

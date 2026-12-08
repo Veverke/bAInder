@@ -605,12 +605,24 @@ npm run build:all   # produces dist/chrome/ and dist/edge/
 ### 📜 Available Scripts
 
 ```bash
-npm run build:all    # Build extensions for both Chrome and Edge
-npm run dev          # Start development server with watch mode
-npm run test         # Run tests with Vitest
-npm test -- --watch # Run tests in watch mode
-npm run lint         # Run ESLint
+npm run build:all      # Build extensions for both Chrome and Edge
+npm run dev            # Start development server with watch mode
+npm run test           # Run tests with Vitest
+npm test -- --watch    # Run tests in watch mode
+npm run lint           # Run ESLint
+npm run package:chrome # Build + zip → releases/bainder-chrome-v<version>.zip
+npm run package:all    # Build + zip Chrome and Edge packages
+npm run version:check  # Assert package.json and manifest.json versions match
 ```
+
+### 🚀 Releasing & publishing
+
+Store packages are built from `dist/<browser>/` and signed-off manually in the
+store dashboards. The full procedure — version bump, packaging, GitHub Release,
+Chrome Web Store upload, permission justifications — is in
+[**RELEASE.md**](RELEASE.md). The GitHub Pages deployment you may see in the
+Actions tab only publishes the `docs/` folder (privacy policy, tutorial,
+roadmap); it never ships the extension.
 
 ### 🗃️ Project Structure
 

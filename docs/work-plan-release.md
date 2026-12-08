@@ -2,6 +2,11 @@
 
 ## Status: Pre-submission
 
+> **Status update (2026-12-08):** an initial build is already live on the Chrome
+> Web Store as version **1.0.0**, while `main` is at **1.0.2**. The repeatable
+> procedure now lives in [`RELEASE.md`](../RELEASE.md) — use that when
+> publishing; this file stays as the historical plan and rationale.
+
 ---
 
 ## ~~Phase 1 — Code cleanup before submission~~
@@ -166,7 +171,10 @@ git push --tags
 # → zip is built, GitHub Release created, CWS draft updated automatically
 ```
 
-- [ ] Scaffold `.github/workflows/release.yml`
+- [x] Scaffold `.github/workflows/release.yml`
+  → scaffolding added 2026-12-08: tag push → `node scripts/check-version.js`
+  → `npm run package:all` → zips attached to the GitHub Release. CWS upload step
+  is present but commented out until the OAuth secrets exist.
 - [ ] Set up CWS API credentials and store as GitHub secrets
 - [ ] Test with a pre-release tag (e.g. `v1.0.1-rc.1`) before going live
 

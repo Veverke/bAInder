@@ -1,0 +1,77 @@
+name: release
+
+# Publishing a new version:
+#   1. Bump the version in BOTH package.json and manifest.json (see RELEASE.md)
+#   2. Commit and push to main
+#   3. git tag v1.2.3 && git push origin v1.2.3
+#
+# This workflow builds the store packages and attaches them to the GitHub
+# Release for that tag, so the exact zip that was submitted is always
+# downloadable. Uploading the zip to the Chrome Web Store / Edge Add-ons is a
+# manual dashboard step unless the CWS_* secrets below are configured.
+#
+# (GitHub Pages — the privacy policy site — is *not* built here: it is served
+# straight from the docs/ folder of main by GitHub's built-in
+# `pages-build-deployment` workflow, triggered by Settings → Pages.)
+on:
+  push:
+    tags:
+      - 'v*'
+
+# Required for softprops/action-gh-release to create/update the Release.
+permissions:
+  contents: write
+
+jobs:
+  package:
+    # Same pinned image/Node as .github/workflows/pull-request.yml — keep them
+    # in sync so a tag build behaves like a green PR build.
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      # Fails fast when the tag and the two version fields disagree, before a
+      # mismatched zip can reach the stores.
+      - name: Verify version consistency
+        run: node scripts/check-version.js ${{ github.ref_name }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Package Chrome + Edge
+        run: npm run package:all
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: releases/*.zip
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+
+      # ── Optional: publish straight to the Chrome Web Store ──────────────────
+      # Uncomment once the four OAuth secrets exist (see RELEASE.md →
+      # "Automating the store upload"). Keeping this commented means a tag push
+      # can never upload something to the store that you have not smoke-tested.
+      #
+      # - name: Upload to Chrome Web Store
+      #   env:
+      #     EXTENSION_ID:      ${{ secrets.CWS_EXTENSION_ID }}
+      #     CLIENT_ID:         ${{ secrets.CWS_CLIENT_ID }}
+      #     CLIENT_SECRET:     ${{ secrets.CWS_CLIENT_SECRET }}
+      #     REFRESH_TOKEN:     ${{ secrets.CWS_REFRESH_TOKEN }}
+      #   run: |
+      #     npx --yes chrome-webstore-upload-cli@3 upload \
+      #       --source "releases/bainder-chrome-v${{ github.ref_name }}.zip" \
+      #       --extension-id "$EXTENSION_ID" \
+      #       --client-id "$CLIENT_ID" \
+      #       --client-secret "$CLIENT_SECRET" \
+      #       --refresh-token "$REFRESH_TOKEN"
+      #     # then `... publish` (or leave it as a draft for manual review submit)
