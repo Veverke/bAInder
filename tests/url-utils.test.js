@@ -42,6 +42,14 @@ describe('isSpecificChatUrl()', () => {
       expect(isSpecificChatUrl('https://copilot.microsoft.com/chat')).toBe(false);
     });
 
+    it('returns false for copilot.cloud.microsoft root with no params', () => {
+      expect(isSpecificChatUrl('https://copilot.cloud.microsoft/')).toBe(false);
+    });
+
+    it('returns false for copilot.cloud.microsoft/chat with no params', () => {
+      expect(isSpecificChatUrl('https://copilot.cloud.microsoft/chat')).toBe(false);
+    });
+
     it('returns false for unrelated query params (no conversation ID)', () => {
       expect(isSpecificChatUrl('https://m365.cloud.microsoft/chat?locale=en-US')).toBe(false);
     });
@@ -64,6 +72,10 @@ describe('isSpecificChatUrl()', () => {
 
     it('returns true when conversationId is present', () => {
       expect(isSpecificChatUrl('https://copilot.microsoft.com/chat?conversationId=foo')).toBe(true);
+    });
+
+    it('returns true for copilot.cloud.microsoft with a conversation id', () => {
+      expect(isSpecificChatUrl('https://copilot.cloud.microsoft/chat?conversationId=foo')).toBe(true);
     });
 
     it('returns true when chatId is present', () => {

@@ -25,6 +25,14 @@ import { extractChatEntities } from '../../lib/entities/entity-extractor.js';
 import '../../lib/entities/extractors/index.js'; // registers all extractors so re-extraction works in sidepanel context
 import { normaliseMessages } from '../../background/chat-save-handler.js';
 import { generateId } from '../../lib/utils/search-utils.js';
+import { PLATFORM_LABELS } from '../../lib/config/platforms.js';
+
+/**
+ * Topic names used when bulk-fetching a platform's chats. Mostly the platform
+ * display label, except Copilot which is filed under its product name.
+ * Derived from PLATFORM_LABELS so the platform id list lives in one place.
+ */
+const EXPORT_TOPIC_NAMES = { ...PLATFORM_LABELS, copilot: 'M365 Copilot' };
 let _state = state;
 // ---------------------------------------------------------------------------
 // Test injection hook - lets unit tests provide a mock app context instead of
@@ -350,14 +358,7 @@ export async function handleFetchAllChats() {
     const dateTag = new Date().toISOString().slice(0, 10);
 
     // Use a human-readable topic name derived from the platform ID
-    const topicName = {
-      copilot: 'M365 Copilot',
-      chatgpt: 'ChatGPT',
-      gemini: 'Gemini',
-      perplexity: 'Perplexity',
-      deepseek: 'DeepSeek',
-      claude: 'Claude',
-    }[platform] || platform.charAt(0).toUpperCase() + platform.slice(1);
+    const topicName = EXPORT_TOPIC_NAMES[platform] || platform.charAt(0).toUpperCase() + platform.slice(1);
 
     const rootDir = `bAInder-bulk-${platform}-${dateTag}`;
     const topicDir = `${rootDir}/${topicName}`; // subfolder = topic in import parser
@@ -419,14 +420,7 @@ export async function handleFetchAllChats() {
 
       // Resolve the target topic: "M365 Copilot", "ChatGPT", "Gemini", etc.
       // For 'replace' strategy, start with a clean slate.
-      const topicName = {
-        copilot: 'M365 Copilot',
-        chatgpt: 'ChatGPT',
-        gemini: 'Gemini',
-        perplexity: 'Perplexity',
-        deepseek: 'DeepSeek',
-        claude: 'Claude',
-      }[platform] || platform.charAt(0).toUpperCase() + platform.slice(1);
+      const topicName = EXPORT_TOPIC_NAMES[platform] || platform.charAt(0).toUpperCase() + platform.slice(1);
 
       if (strategy === 'replace') {
         _state.tree  = new TopicTree();

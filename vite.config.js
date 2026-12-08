@@ -1,6 +1,10 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'path';
 import { readFileSync, writeFileSync, cpSync, existsSync } from 'fs';
+import {
+  getContentScriptMatchPatterns,
+  getHostPermissionPatterns,
+} from './src/lib/config/platforms.js';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -30,6 +34,103 @@ function deepMerge(base, override) {
  */
 const flatten = p => (p ? p.replace(/^.*\/([^/]+)$/, '$1') : p);
 
+// ─── Classic (non-module) content scripts ────────────────────────────────────
+
+/**
+ * Bundles that are injected as CLASSIC scripts, by Vite entry name:
+ *   • `content.js`, `audio-interceptor.js` → manifest `content_scripts[].js`
+ *   • `bulk-fetcher.js`                    → `chrome.scripting.executeScript`
+ *
+ * A classic script cannot contain top-level `import`/`export`, so these bundles
+ * must be completely self-contained.
+ */
+const CLASSIC_SCRIPT_ENTRIES = ['content', 'bulk-fetcher', 'audio-interceptor'];
+
+/** The shared, dependency-free config module every bundle wants to import. */
+const SHARED_CONFIG_MODULE = 'src/lib/config/platforms.js';
+
+/**
+ * Give each classic content script its own private copy of the shared config.
+ *
+ * Rollup's default behaviour is to hoist any module imported by two or more
+ * entries into a separate ES chunk. For `src/lib/config/platforms.js` that
+ * emits `import{d as x}from"./platforms.js"` into `content.js` and
+ * `bulk-fetcher.js`, which is a fatal `SyntaxError` for a classic script.
+ *
+ * (That build behaviour is exactly why the supported-host list used to be
+ * copy-pasted into every file rather than imported.)
+ *
+ * For classic entries only, we remap the import to a virtual module id scoped
+ * to that entry. A distinct id is a distinct module as far as Rollup is
+ * concerned, so each entry gets the source inlined and nothing is shared.
+ * Module-based bundles (background, side panel, reader, compare) keep importing
+ * the real module and continue to share a single chunk.
+ */
+function privateSharedConfigCopies() {
+  const VIRTUAL_PREFIX = '\0bainder-private-copy:';
+  return {
+    name: 'bainder-private-shared-config',
+    enforce: 'pre',
+    async resolveId(source, importer) {
+      if (!importer) return null;
+      // Only remap imports made *by* a classic entry — never by a module entry,
+      // otherwise the module bundles would each get their own copy too.
+      const importerPath = importer.split('?')[0].replace(/\\/g, '/');
+      const owner = CLASSIC_SCRIPT_ENTRIES.find(name => importerPath.endsWith(`/${name}.js`));
+      if (!owner) return null;
+
+      const resolved = await this.resolve(source, importer, { skipSelf: true });
+      if (!resolved || !resolved.id.replace(/\\/g, '/').endsWith(SHARED_CONFIG_MODULE)) return null;
+
+      return `${VIRTUAL_PREFIX}${owner}`;
+    },
+    load(id) {
+      if (!id.startsWith(VIRTUAL_PREFIX)) return null;
+      return readFileSync(SHARED_CONFIG_MODULE, 'utf8');
+    },
+  };
+}
+
+/**
+ * Fail the build if a classic script ended up with a static import, a dynamic
+ * import, or an export. Without this, a future refactor could reintroduce a
+ * shared chunk and the extension would break at runtime with an opaque
+ * "Cannot use import statement outside a module" in the page console.
+ *
+ * Uses Rollup's own chunk metadata, so it is exact — no regex guessing.
+ */
+function assertClassicScriptsSelfContained() {
+  return {
+    name: 'bainder-assert-classic-scripts-self-contained',
+    generateBundle(_options, bundle) {
+      const problems = [];
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== 'chunk') continue;
+        const entryName = chunk.name;
+        if (!CLASSIC_SCRIPT_ENTRIES.includes(entryName)) continue;
+
+        if (chunk.imports.length > 0) {
+          problems.push(`${entryName}.js statically imports ${chunk.imports.join(', ')}`);
+        }
+        if (chunk.dynamicImports.length > 0) {
+          problems.push(`${entryName}.js dynamically imports ${chunk.dynamicImports.join(', ')}`);
+        }
+        if (chunk.exports.length > 0) {
+          problems.push(`${entryName}.js exports ${chunk.exports.join(', ')}`);
+        }
+      }
+      if (problems.length > 0) {
+        this.error(
+          'Classic content scripts must be self-contained (they are injected as plain ' +
+          '<script>s and cannot use import/export):\n  - ' + problems.join('\n  - ') +
+          '\n\nIf a new shared module caused this, move it into SHARED_CONFIG_MODULE ' +
+          '(src/lib/config/platforms.js) or add it to privateSharedConfigCopies().',
+        );
+      }
+    },
+  };
+}
+
 // ─── Manifest + asset plugin ──────────────────────────────────────────────────
 
 /**
@@ -52,6 +153,24 @@ function extensionManifestPlugin(browser, outDir) {
         console.log(`[bAInder] merging ${overridePath}`);
       }
       const merged = deepMerge(base, override);
+
+      // 1b. Generate the URL allow-lists from the single source of truth
+      //     (src/lib/config/platforms.js). These keys are deliberately absent
+      //     from manifest.json so the list cannot drift: add a platform there,
+      //     and both the content-script matches and host permissions follow.
+      merged.host_permissions = getHostPermissionPatterns();
+      const matchPatterns = getContentScriptMatchPatterns();
+      if (merged.content_scripts) {
+        // Every content-script entry gets the full platform list. (All entries
+        // are currently identical; if a future entry needs a narrower scope,
+        // give it an explicit `matches` and skip it here.)
+        merged.content_scripts = merged.content_scripts.map(cs => ({
+          ...cs,
+          matches: [...matchPatterns],
+        }));
+      }
+      console.log(`[bAInder] ✓ manifest URL lists generated from ` +
+        `${matchPatterns.length} platform hosts`);
 
       // 2. Rewrite entry-point paths to match Vite's actual output structure:
       //    - JS entries (background, content) are flattened to the outDir root.
@@ -141,8 +260,10 @@ export default defineConfig(({ mode }) => {
     },
 
     plugins: [
+      privateSharedConfigCopies(),
       extensionManifestPlugin(browser, outDir),
       wrapBulkFetcherPlugin(outDir),
+      assertClassicScriptsSelfContained(),
     ],
   };
 });

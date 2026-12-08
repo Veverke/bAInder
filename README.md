@@ -24,7 +24,7 @@ Install the extension, hit **Save** on any conversation, drop it into a topic, a
 | 🟢 ChatGPT | `chat.openai.com` / `chatgpt.com` |
 | 🟠 Claude | `claude.ai` |
 | 🔵 Gemini | `gemini.google.com` |
-| 🔷 Microsoft Copilot | `copilot.microsoft.com` |
+| 🔷 Microsoft Copilot | `copilot.microsoft.com, copilot.cloud.microsoft` |
 | 🔍 Perplexity | `perplexity.ai` |
 | 🐋 DeepSeek | `chat.deepseek.com` |
 

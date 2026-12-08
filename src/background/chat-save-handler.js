@@ -10,6 +10,7 @@ import { messagesToMarkdown } from '../lib/io/markdown-serialiser.js';
 import { generateId } from '../lib/utils/search-utils.js';
 import { logger } from '../lib/utils/logger.js';
 import { extractChatEntities } from '../lib/entities/entity-extractor.js';
+import { detectSourceFromUrl, PLATFORM_IDS } from '../lib/config/platforms.js';
 // Register Phase-A extractors (prompts, citations, tables) as a side effect.
 import '../lib/entities/extractors/index.js';
 
@@ -83,19 +84,15 @@ export function normaliseMessages(messages, source) {
 
 /**
  * Detect the AI source platform from a URL string.
+ *
+ * Delegates to the single source of truth (src/lib/config/platforms.js).
+ * Re-exported under the historical name so existing callers and tests keep
+ * working unchanged.
+ *
  * @param {string} url
  * @returns {'chatgpt'|'claude'|'gemini'|'copilot'|'perplexity'|'deepseek'|'unknown'}
  */
-export function detectSource(url) {
-  if (!url || typeof url !== 'string') return 'unknown';
-  if (url.includes('chat.openai.com') || url.includes('chatgpt.com')) return 'chatgpt';
-  if (url.includes('claude.ai'))         return 'claude';
-  if (url.includes('gemini.google.com')) return 'gemini';
-  if (url.includes('copilot.microsoft.com') || url.includes('m365.cloud.microsoft')) return 'copilot';
-  if (url.includes('perplexity.ai'))      return 'perplexity';
-  if (url.includes('chat.deepseek.com'))  return 'deepseek';
-  return 'unknown';
-}
+export const detectSource = detectSourceFromUrl;
 
 /**
  * Generate a simple unique ID for a chat entry.
@@ -120,7 +117,7 @@ export function validateChatData(chatData) {
   if (!chatData.content || typeof chatData.content !== 'string' || !chatData.content.trim()) {
     throw new Error('Chat content is required');
   }
-  const validSources = ['chatgpt', 'claude', 'gemini', 'copilot', 'perplexity', 'deepseek'];
+  const validSources = PLATFORM_IDS;
   const source = chatData.source || 'unknown';
   if (!validSources.includes(source)) {
     throw new Error(`Invalid source: ${source}. Must be one of: ${validSources.join(', ')}`);

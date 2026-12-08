@@ -10,6 +10,7 @@
  */
 
 import { generateId } from '../utils/search-utils.js';
+import { PLATFORM_IDS } from '../config/platforms.js';
 
 /**
  * Topic Data Model
@@ -196,8 +197,8 @@ export class ChatEntry {
   validate() {
     if (!this.title   || typeof this.title   !== 'string') throw new Error('Chat must have a valid title');
     if (!this.content || typeof this.content !== 'string') throw new Error('Chat must have valid content');
-    if (!['chatgpt', 'claude', 'gemini', 'copilot', 'perplexity', 'deepseek'].includes(this.source)) {
-      throw new Error('Chat must have a valid source (chatgpt, claude, gemini, copilot, perplexity, or deepseek)');
+    if (!PLATFORM_IDS.includes(this.source)) {
+      throw new Error(`Chat must have a valid source (${PLATFORM_IDS.join(', ')})`);
     }
     return true;
   }

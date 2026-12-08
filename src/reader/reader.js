@@ -15,6 +15,7 @@ import { setupStickyNotes } from '../lib/sticky-notes/sticky-notes-ui.js';
 import browser from '../lib/vendor/browser.js';
 import { escapeHtml, generateId } from '../lib/utils/search-utils.js';
 import { logger } from '../lib/utils/logger.js';
+import { PLATFORM_IDS, PLATFORM_LABELS } from '../lib/config/platforms.js';
 import { HOVER_OUT_DISMISS_MS } from '../lib/utils/constants.js';
 import {
   getClipboardSettings,
@@ -82,15 +83,7 @@ export function formatDate(isoStr) {
  */
 export function sourceLabel(source, isExcerpt) {
   if (isExcerpt) return 'Excerpt';
-  const map = {
-    chatgpt:    'ChatGPT',
-    claude:     'Claude',
-    gemini:     'Gemini',
-    copilot:    'Copilot',
-    perplexity: 'Perplexity',
-    deepseek:   'DeepSeek',
-  };
-  return map[source] || source || 'Unknown';
+  return PLATFORM_LABELS[source] || source || 'Unknown';
 }
 
 /**
@@ -101,8 +94,7 @@ export function sourceLabel(source, isExcerpt) {
  */
 export function badgeClass(source, isExcerpt) {
   if (isExcerpt) return 'badge badge--excerpt';
-  const known = ['chatgpt', 'claude', 'gemini', 'copilot', 'perplexity', 'deepseek'];
-  return known.includes(source) ? `badge badge--${source}` : 'badge badge--unknown';
+  return PLATFORM_IDS.includes(source) ? `badge badge--${source}` : 'badge badge--unknown';
 }
 
 // ─── Markdown Renderer ────────────────────────────────────────────────────────

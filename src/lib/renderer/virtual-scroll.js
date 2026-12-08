@@ -25,15 +25,9 @@
 
 import { getTagColor } from './tag-color.js';
 import { buildChatInfoOverlay } from './chat-item-builder.js';
+import { PLATFORM_LABELS } from '../config/platforms.js';
 
-const SOURCE_LABELS = {
-  chatgpt: 'ChatGPT',
-  claude:  'Claude',
-  gemini:  'Gemini',
-  copilot: 'Copilot',
-  perplexity: 'Perplexity',
-  deepseek:   'DeepSeek',
-};
+const SOURCE_LABELS = PLATFORM_LABELS;
 
 const ITEM_HEIGHT = 40;
 const BUFFER      = 5;

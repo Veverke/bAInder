@@ -18,6 +18,7 @@ import { analyseStructure } from '../lib/analysis/structural-analyser.js';
 import { tokenize } from '../lib/analysis/semantic-analyser.js';
 import * as glove  from '../lib/analysis/glove-loader.js';
 import { injectPrompt } from '../content/ai-injector.js';
+import { getCompareTargets } from '../lib/config/platforms.js';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -477,13 +478,7 @@ function wireUniqueSection(uniqueBlocks, chatLabels) {
 // ---------------------------------------------------------------------------
 
 /** AI targets the user can open to paste a comparison prompt. */
-const AI_TARGETS = [
-  { id: 'chatgpt',    label: 'ChatGPT',    url: 'https://chatgpt.com/',          patterns: ['chatgpt.com', 'chat.openai.com']                  },
-  { id: 'gemini',     label: 'Gemini',     url: 'https://gemini.google.com/',     patterns: ['gemini.google.com']                              },
-  { id: 'copilot',    label: 'Copilot',    url: 'https://copilot.microsoft.com/', patterns: ['copilot.microsoft.com', 'm365.cloud.microsoft']   },
-  { id: 'perplexity', label: 'Perplexity', url: 'https://perplexity.ai/',         patterns: ['perplexity.ai']                                  },
-  { id: 'deepseek',   label: 'DeepSeek',   url: 'https://chat.deepseek.com/',     patterns: ['chat.deepseek.com']                              },
-];
+const AI_TARGETS = getCompareTargets();
 
 /**
  * Build the formatted comparison prompt from all loaded chats.

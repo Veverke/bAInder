@@ -19,15 +19,9 @@
  */
 
 import { getTagColor } from './tag-color.js';
+import { PLATFORM_LABELS } from '../config/platforms.js';
 
-const SOURCE_LABELS = {
-  chatgpt: 'ChatGPT',
-  claude:  'Claude',
-  gemini:  'Gemini',
-  copilot: 'Copilot',
-  perplexity: 'Perplexity',
-  deepseek:   'DeepSeek',
-};
+const SOURCE_LABELS = PLATFORM_LABELS;
 
 // C.25 — entity type display labels for the hover overlay (excludes 'prompt'
 // which is shown as part of the message-count row, and 'code' which gets its

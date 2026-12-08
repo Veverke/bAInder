@@ -15,6 +15,7 @@ import { logger } from '../../lib/utils/logger.js';
 import browser from '../../lib/vendor/browser.js';
 import { updateStorageUsage } from './storage-usage.js';
 import { SAVE_BTN_RESET_MS } from '../../lib/utils/constants.js';
+import { detectPlatformId, getPlatformLabel } from '../../lib/config/platforms.js';
 let _state = state;
 // ---------------------------------------------------------------------------
 // Test injection hook - lets unit tests provide a mock app context instead of
@@ -46,21 +47,14 @@ function _saveBtnTopicName() {
 
 // ─── Platform detection ───────────────────────────────────────────────────────
 
-const PLATFORM_PATTERNS = [
-  { re: /chatgpt\.com|chat\.openai\.com/,                     name: 'ChatGPT'    },
-  { re: /claude\.ai/,                                          name: 'Claude'     },
-  { re: /gemini\.google\.com/,                                 name: 'Gemini'     },
-  { re: /copilot\.microsoft\.com|m365\.cloud\.microsoft/,      name: 'Copilot'    },
-  { re: /perplexity\.ai/,                                      name: 'Perplexity' },
-  { re: /chat\.deepseek\.com/,                                 name: 'DeepSeek'   },
-];
-
+/**
+ * Platform display name for a URL, or null when the URL is not a supported
+ * chat surface. Delegates to the single source of truth.
+ * @param {string|null|undefined} url
+ * @returns {string|null} e.g. 'Copilot'
+ */
 export function detectPlatformFromUrl(url) {
-  if (!url) return null;
-  for (const { re, name } of PLATFORM_PATTERNS) {
-    if (re.test(url)) return name;
-  }
-  return null;
+  return getPlatformLabel(detectPlatformId(url));
 }
 
 // ─── Banner init ──────────────────────────────────────────────────────────────

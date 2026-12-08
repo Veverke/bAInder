@@ -27,6 +27,7 @@ import {
 import { getTagColor } from '../../lib/renderer/tree-renderer.js';
 import { saveExpandedState } from './tree-controller.js';
 import { handleChatClick } from './chat-actions.js';
+import { PLATFORM_IDS, PLATFORM_LABELS } from '../../lib/config/platforms.js';
 let _state = state;
 // ---------------------------------------------------------------------------
 // Test injection hook - lets unit tests provide a mock app context instead of
@@ -233,8 +234,8 @@ export function renderSearchResults(results, query) {
 
 /** Build a single result-card HTML string. */
 export function buildResultCard(query, chat) {
-  const LABELS = { chatgpt: 'ChatGPT', claude: 'Claude', gemini: 'Gemini', copilot: 'Copilot', perplexity: 'Perplexity', deepseek: 'DeepSeek' };
-  const KNOWN_SOURCES = Object.keys(LABELS);
+  const LABELS = PLATFORM_LABELS;
+  const KNOWN_SOURCES = PLATFORM_IDS;
   const source     = chat.source || 'unknown';
   const badgeCls   = KNOWN_SOURCES.includes(source) ? `badge badge--${source}` : 'badge badge--unknown';
   const sourceText = LABELS[source] || (source.charAt(0).toUpperCase() + source.slice(1));

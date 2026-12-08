@@ -9,6 +9,7 @@ import { checkStaleChats } from './stale-check.js';
 import { ChatRepository } from '../sidepanel/services/chat-repository.js';
 import browser from '../lib/vendor/browser.js';
 import { logger } from '../lib/utils/logger.js';
+import { getContentScriptMatchPatterns, isSupportedUrl } from '../lib/config/platforms.js';
 
 logger.info('Background service worker initialized');
 
@@ -29,15 +30,9 @@ let _tabStateSeq = 0; // monotonic counter for tabIndex assignment
 
 // ─── Context Menu ────────────────────────────────────────────────────────────
 
-const SUPPORTED_URL_PATTERNS = [
-  'https://chat.openai.com/*',
-  'https://chatgpt.com/*',
-  'https://claude.ai/*',
-  'https://gemini.google.com/*',
-  'https://copilot.microsoft.com/*',
-  'https://m365.cloud.microsoft/*',
-  'https://chat.deepseek.com/*'
-];
+// URL allow-list for the "Save selection to bAInder" context menu.
+// Derived from the single source of truth: src/lib/config/platforms.js.
+const SUPPORTED_URL_PATTERNS = getContentScriptMatchPatterns();
 
 function setupContextMenus() {
   browser.contextMenus.removeAll().then(() => {
@@ -323,12 +318,8 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
           }
           const url = tab.url || '';
           logger.info(`FETCH_ALL_CHATS: active tab url = ${url}`);
-          const supported = [
-            'chat.openai.com', 'chatgpt.com', 'claude.ai',
-            'gemini.google.com', 'copilot.microsoft.com',
-            'm365.cloud.microsoft', 'chat.deepseek.com', 'perplexity.ai'
-          ];
-          if (!supported.some(h => url.includes(h))) {
+          // Supported-host check comes from the single source of truth.
+          if (!isSupportedUrl(url)) {
             sendResponse({ success: false, error: 'Active tab is not on a supported AI chat platform' });
             return;
           }

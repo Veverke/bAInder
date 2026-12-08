@@ -49,8 +49,52 @@ npm run lint         # Run ESLint
 - **`src/sidepanel/`** — Side panel UI and logic
 - **`src/reader/`** — Chat viewer UI and functionality
 - **`src/lib/`** — Core utilities, storage, export/import logic
+- **`src/lib/config/platforms.js`** — **the single source of truth for supported AI platforms**
 - **`tests/`** — Test files for all modules
 - **`docs/`** — Documentation and design specifications
+
+## Adding or Changing a Supported AI Platform
+
+Everything derives from **one** file: `src/lib/config/platforms.js`.
+
+Add or edit an entry in the `PLATFORMS` array:
+
+```js
+{
+  id:      'copilot',            // persisted as chat.source — never rename
+  label:   'Copilot',            // shown in the UI
+  hosts:   ['copilot.microsoft.com', 'copilot.cloud.microsoft'],
+  homeUrl: 'https://copilot.microsoft.com/',
+  conversationParams: ['entityid', 'threadid'], // only for SPA shells
+  compareTarget: true,           // may compare mode paste a prompt here?
+}
+```
+
+That single edit automatically updates:
+
+- `manifest.json` → `host_permissions` and `content_scripts[].matches`
+  (generated at build time; those keys are intentionally absent from
+  `manifest.json`, so they can never drift)
+- platform detection in the background worker, the content script,
+  `chat-extractor.js` and `bulk-fetcher.js`
+- the "Save selection to bAInder" context-menu URL patterns
+- compare-mode targets
+- the save-banner platform name
+- source labels in the side panel, reader and chat list
+- valid `chat.source` values (chat validation)
+
+**Do not** add hosts anywhere else. If you find a hard-coded host list, it is a
+bug — replace it with an import from `src/lib/config/platforms.js`.
+
+### Why content scripts can't simply share a chunk
+
+`content.js`, `bulk-fetcher.js` and `audio-interceptor.js` are injected as
+**classic** scripts, which cannot contain `import`/`export`. Rollup normally
+extracts any module imported by two or more entries into a shared ES chunk,
+which would break them. `vite.config.js` therefore inlines the shared config
+into each classic script, and a build-time guard
+(`assertClassicScriptsSelfContained`) fails the build if a classic script ever
+ends up with an import or export.
 
 ## Code Quality Standards
 

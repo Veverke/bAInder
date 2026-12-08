@@ -13,6 +13,10 @@
  * the background worker, and progress updates as FETCH_ALL_CHATS_PROGRESS.
  */
 
+// ─── Supported platforms ─────────────────────────────────────────────────────
+// Single source of truth: src/lib/config/platforms.js — do NOT re-list hosts here.
+import { detectPlatformId } from '../lib/config/platforms.js';
+
 // NOTE: A `{...}` block does NOT prevent Vite from placing inlined-import
 // const declarations at the top level of the bundled output.  The actual
 // fix is in vite.config.js — the wrap-bulk-fetcher-iife plugin wraps the
@@ -91,20 +95,14 @@ function _sendProgress(current, total, title) {
 // ─── Platform detection ──────────────────────────────────────────────────────
 
 /**
+ * Detect the AI platform from a hostname.
+ * Delegates to the shared config (src/lib/config/platforms.js) so the host list
+ * lives in exactly one place.
  * @param {string} hostname
  * @returns {'chatgpt'|'claude'|'gemini'|'copilot'|'perplexity'|'deepseek'|null}
  */
-function _detectPlatform(hostname) {
-  if (!hostname) return null;
-  const h = hostname.toLowerCase();
-  if (h.includes('chat.openai.com') || h.includes('chatgpt.com')) return 'chatgpt';
-  if (h.includes('claude.ai'))         return 'claude';
-  if (h.includes('gemini.google.com')) return 'gemini';
-  if (h.includes('copilot.microsoft.com') || h.includes('m365.cloud.microsoft')) return 'copilot';
-  if (h.includes('perplexity.ai'))     return 'perplexity';
-  if (h.includes('chat.deepseek.com')) return 'deepseek';
-  return null;
-}
+const _detectPlatform = detectPlatformId;
+
 
 // ─── ChatGPT ─────────────────────────────────────────────────────────────────
 
@@ -411,12 +409,31 @@ async function _scrollSidebarToLoadAll() {
   _log.info(`Copilot: sidebar scroll done — ${lastItemCount} chat items visible`);
 }
 
+/**
+ * Returns true when `href` looks like a Copilot conversation deep-link.
+ * Handles both app shells:
+ *   - M365 Copilot (m365.cloud.microsoft / copilot.cloud.microsoft): /chat/conversation/{uuid}
+ *   - consumer Copilot (copilot.microsoft.com):                    /chats/{uuid}
+ * @param {string} href
+ * @returns {boolean}
+ */
+function _isConversationHref(href) {
+  if (!href || href.startsWith('#')) return false;
+  if (href.includes('/chat/conversation/')) return true;
+  const m = href.match(/\/chats\/([^/?#]+)/);
+  if (!m) return false;
+  // Guard against sidebar entries that are not conversations
+  return !['new', 'recent', 'all', 'search'].includes(m[1].toLowerCase());
+}
+
 async function _fetchCopilot() {
   _log.info('Copilot: starting bulk fetch…');
   const all = [];
   const seen = new Set();
 
-  // ── M365 Copilot (m365.cloud.microsoft) ──────────────────────────────
+  // ── M365 Copilot (m365.cloud.microsoft / copilot.cloud.microsoft) ─────
+  // Microsoft is redirecting m365.cloud.microsoft → copilot.cloud.microsoft
+  // (MC1462915), but both hosts serve the identical BizChat app shell.
   // The side-nav uses a virtualised list; conversation links are nested
   // inside SplitNavItem containers.  The <a> element carries the UUID
   // as its id and /chat/conversation/{uuid} as its href.
@@ -436,7 +453,10 @@ async function _fetchCopilot() {
     }
   }
 
-  const m365Section = document.querySelector('#m365-copilot-chats-section');
+  const m365Section =
+    document.querySelector('#m365-copilot-chats-section') ||
+    document.querySelector('[id*="copilot-chats-section"]') ||
+    document.querySelector('[id*="chats-section"]');
   if (m365Section) {
     // Scroll the sidebar to load all virtualised conversation items
     const m365Scroll = m365Section.closest('[class*="t-custom-scrollbar"]') ||
@@ -463,8 +483,8 @@ async function _fetchCopilot() {
     for (let i = 0; i < splitItems.length; i++) {
       try {
         const item = splitItems[i];
-        const link = item.querySelector('a[href*="/chat/conversation/"]');
-        if (!link) continue;
+        const link = item.querySelector('a[href*="/chat/conversation/"], a[href*="/chats/"]');
+        if (!link || !_isConversationHref(link.getAttribute('href') || '')) continue;
         const href = link.getAttribute('href') || '';
         const absUrl = new URL(href, location.origin).href;
         if (seen.has(absUrl)) continue;
@@ -511,9 +531,9 @@ async function _fetchCopilot() {
   }
 
   try {
-    for (const el of document.querySelectorAll('a[href*="/chat/conversation/"]')) {
+    for (const el of document.querySelectorAll('a[href*="/chat/conversation/"], a[href*="/chats/"]')) {
       const href = el.getAttribute('href') || '';
-      if (!href) continue;
+      if (!_isConversationHref(href)) continue;
       const absUrl = new URL(href, location.origin).href;
       if (seen.has(absUrl)) continue;
       seen.add(absUrl);

@@ -1,6 +1,6 @@
 /**
  * Copilot conversation extractor.
- * Targets: copilot.microsoft.com, m365.cloud.microsoft/chat
+ * Targets: copilot.microsoft.com, copilot.cloud.microsoft, m365.cloud.microsoft/chat
  *
  * Copilot DOM (as of March 2026):
  *   User messages:      [data-content="user-message"], [data-testid="user-message"],

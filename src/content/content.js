@@ -2,16 +2,22 @@
  * bAInder Content Script
  * Stage 6: Content Script - Chat Detection & Extraction
  *
- * Injected into ChatGPT, Claude, and Gemini pages.
+ * Injected into every supported AI chat page.
  * Detects platform, extracts chat content, injects "Save to bAInder" button.
  *
- * Bundled by Vite as a classic content script. Keep this file dependency-light
- * so the output remains self-contained and avoids top-level `import` in dist.
- * The extraction logic is inlined from src/content/chat-extractor.js.
+ * Bundled by Vite as a CLASSIC (non-module) content script, so the emitted file
+ * must not contain top-level `import`/`export`. Importing shared modules is
+ * still fine: `privateSharedConfigCopies()` in vite.config.js inlines them, and
+ * `assertClassicScriptsSelfContained()` fails the build if that ever stops
+ * being true. The extraction logic is still inlined from
+ * src/content/chat-extractor.js.
  */
 
+// ─── Supported platforms ─────────────────────────────────────────────────────
+// Single source of truth: src/lib/config/platforms.js — do NOT re-list hosts here.
+import { detectPlatformId } from '../lib/config/platforms.js';
+
 // Content scripts always have `chrome` available as a global — no polyfill import needed.
-// Using it directly avoids ES module output (import statements) which can fail on some sites.
 const browser = chrome;
 
 // Local logger shim: keeps this bundle standalone (no cross-file imports).
@@ -133,17 +139,14 @@ const logger = {
 
   // ─── Inlined extraction helpers (mirrors chat-extractor.js) ───────────────
 
-  function detectPlatform(hostname) {
-    if (!hostname || typeof hostname !== 'string') return null;
-    const h = hostname.toLowerCase();
-    if (h.includes('chat.openai.com') || h.includes('chatgpt.com')) return 'chatgpt';
-    if (h.includes('claude.ai'))          return 'claude';
-    if (h.includes('gemini.google.com'))  return 'gemini';
-    if (h.includes('copilot.microsoft.com') || h.includes('m365.cloud.microsoft')) return 'copilot';
-    if (h.includes('perplexity.ai'))      return 'perplexity';
-    if (h.includes('chat.deepseek.com'))  return 'deepseek';
-    return null;
-  }
+  /**
+   * Detect the AI platform from a hostname.
+   * Delegates to the shared config so the host list lives in exactly one place.
+   * @param {string} hostname
+   * @returns {'chatgpt'|'claude'|'gemini'|'copilot'|'perplexity'|'deepseek'|null}
+   */
+  const detectPlatform = detectPlatformId;
+
 
   function sanitizeContent(input) {
     if (!input || typeof input !== 'string') return '';

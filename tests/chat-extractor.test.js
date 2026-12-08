@@ -193,6 +193,10 @@ describe('detectPlatform()', () => {
     expect(detectPlatform('m365.cloud.microsoft')).toBe('copilot');
   });
 
+  it('detects copilot from copilot.cloud.microsoft hostname', async () => {
+    expect(detectPlatform('copilot.cloud.microsoft')).toBe('copilot');
+  });
+
   it('is case-insensitive', async () => {
     expect(detectPlatform('CHAT.OPENAI.COM')).toBe('chatgpt');
     expect(detectPlatform('Claude.AI')).toBe('claude');
