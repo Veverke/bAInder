@@ -16,6 +16,11 @@
 // ─── Supported platforms ─────────────────────────────────────────────────────
 // Single source of truth: src/lib/config/platforms.js — do NOT re-list hosts here.
 import { detectPlatformId } from '../lib/config/platforms.js';
+// Sidebar/history entries carry screen-reader-only affordance hints inside the
+// same node as the visible label ("Press Tab to access the More options
+// button"), so titles must never be taken from a raw `textContent`.
+import { extractHistoryItemTitle } from './extractors/history-title.js';
+
 
 // NOTE: A `{...}` block does NOT prevent Vite from placing inlined-import
 // const declarations at the top level of the bundled output.  The actual
@@ -310,7 +315,7 @@ async function _fetchGemini() {
         const absUrl = new URL(href, location.origin).href;
         if (seen.has(absUrl)) continue;
         seen.add(absUrl);
-        const title = el.textContent?.trim() || 'Untitled';
+        const title = extractHistoryItemTitle(el);
         all.push({ title, messages: [], source: 'gemini', url: absUrl, _needsExtract: true });
       }
     } catch {}
@@ -331,7 +336,7 @@ async function _fetchGemini() {
           const absUrl = new URL(href, location.origin).href;
           if (seen.has(absUrl)) continue;
           seen.add(absUrl);
-          const title = el.textContent?.trim() || 'Untitled';
+          const title = extractHistoryItemTitle(el);
           all.push({ title, messages: [], source: 'gemini', url: absUrl, _needsExtract: true });
         }
       } catch {}
@@ -489,7 +494,7 @@ async function _fetchCopilot() {
         const absUrl = new URL(href, location.origin).href;
         if (seen.has(absUrl)) continue;
         seen.add(absUrl);
-        const title = link.textContent?.trim() || 'Untitled';
+        const title = extractHistoryItemTitle(link);
         all.push({ title, messages: [], source: 'copilot', url: absUrl });
         _sendProgress(all.length, splitItems.length, title);
         _log.info(`Copilot: collected chat ${all.length}: "${title}" → ${absUrl}`);
@@ -537,7 +542,7 @@ async function _fetchCopilot() {
       const absUrl = new URL(href, location.origin).href;
       if (seen.has(absUrl)) continue;
       seen.add(absUrl);
-      const title = el.textContent?.trim() || 'Untitled';
+      const title = extractHistoryItemTitle(el);
       all.push({ title, messages: [], source: 'copilot', url: absUrl });
     }
   } catch {}
@@ -566,7 +571,7 @@ async function _fetchCopilot() {
         _log.info(`Copilot: found ${linkItems.length} div[role="link"] items in nav list`);
         for (const item of linkItems) {
           try {
-            const title = item.textContent?.trim() || 'Untitled';
+            const title = extractHistoryItemTitle(item);
             // Extract UUID from the options button id
             const optBtn = item.querySelector('button[id^="conversation-options-"]');
             if (!optBtn) continue;
@@ -616,7 +621,7 @@ async function _fetchCopilot() {
     try {
       for (const el of document.querySelectorAll(sel)) {
         const href = el.getAttribute('href') || el.dataset?.url || '';
-        const title = el.textContent?.trim() || 'Untitled';
+        const title = extractHistoryItemTitle(el);
         const absUrl = href ? new URL(href, location.origin).href : location.href;
         if (seen.has(absUrl)) continue;
         seen.add(absUrl);
@@ -652,7 +657,7 @@ async function _fetchPerplexity() {
         const absUrl = new URL(href, location.origin).href;
         if (seen.has(absUrl)) continue;
         seen.add(absUrl);
-        const title = el.textContent?.trim() || 'Untitled';
+        const title = extractHistoryItemTitle(el);
         all.push({ title, messages: [], source: 'perplexity', url: absUrl, _needsExtract: true });
       }
     } catch {}
@@ -685,7 +690,7 @@ async function _fetchDeepSeek() {
         const absUrl = new URL(href, location.origin).href;
         if (seen.has(absUrl)) continue;
         seen.add(absUrl);
-        const title = el.textContent?.trim() || 'Untitled';
+        const title = extractHistoryItemTitle(el);
         all.push({ title, messages: [], source: 'deepseek', url: absUrl, _needsExtract: true });
       }
     } catch {}
