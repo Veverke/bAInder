@@ -30,7 +30,17 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: lts/*
+          # Pin the Node major — do NOT use `lts/*` here.
+          #
+          # @playwright/test 1.58.2 bundles a yauzl-based unzip that deadlocks on
+          # Node 26: `npx playwright install` prints "extracting archive" and
+          # then hangs forever (no error, no retry, job burns until timeout).
+          # Verified on the same archive: bundled unzip extracts fine on
+          # Node 24.23 and stalls on Node 26.13. `lts/*` now resolves to 26.
+          #
+          # Drop this pin once @playwright/test is >= 1.65 (bundle fixed +
+          # ubuntu26.04 support).
+          node-version: '24'
           cache: npm
 
       - name: Install dependencies
